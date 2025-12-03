@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PokeAPI | Examen diagnóstico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<body>
+    <nav class="navbar bg-body-tertiary">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">PokeAPI</span>
+        </div>
+    </nav>
+    
+    <main class="container mt-4">
+        <div class="row row-cols-2 row-cols-md-3 g-4" id="pokemon-list">
+            </div>
+
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mt-4">
+                <li class="page-item" id="previous-btn-container">
+                    <button class="page-link" id="previous-btn">Anterior</button>
+                </li>
+                <li class="page-item" id="next-btn-container">
+                    <button class="page-link" id="next-btn">Siguiente</button>
+                </li>
+            </ul>
+        </nav>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pokemonListContainer = document.getElementById('pokemon-list');
+            const previousBtn = document.getElementById('previous-btn');
+            const nextBtn = document.getElementById('next-btn');
+
+            let currentUrl = 'https://pokeapi.co/api/v2/pokemon?limit=20'; 
+
+            const fetchPokemonData = (url) => {
+                pokemonListContainer.innerHTML = ''; 
+                
+                fetch(url)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                       
+                        currentUrl = url;
+
+                      
+                        if (data.previous) {
+                            previousBtn.disabled = false;
+                            previousBtn.onclick = () => fetchPokemonData(data.previous);
+                        } else {
+                            previousBtn.disabled = true;
+                        }
+
+                        if (data.next) {
+                            nextBtn.disabled = false;
+                            nextBtn.onclick = () => fetchPokemonData(data.next);
+                        } else {
+                            nextBtn.disabled = true;
+                        }
+
+                        const pokemons = data.results;
+                        pokemons.forEach(pokemon => {
+                            fetch(pokemon.url)
+                                .then(response => response.json())
+                                .then(pokemonData => {
+                                    const cardHtml = `
+                                    <div class="col">
+                                        <div class="card h-100">
+                                            <img src="${pokemonData.sprites.front_default}" class="card-img-top" alt="${pokemonData.name}">
+                                            <div class="card-body">
+                                                <h5 class="card-title">${pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1)}</h5>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    `;
+                                    pokemonListContainer.innerHTML += cardHtml;
+                                })
+                                .catch(error => {
+                                    console.error('Error fetching data for', pokemon.name, ':', error);
+                                });
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching Pokémon list:', error);
+                        pokemonListContainer.textContent = 'Failed to load Pokémon data.';
+                    });
+            };
+
+           
+            fetchPokemonData(currentUrl);
+        });
+    </script>
+</body>
+</html>
